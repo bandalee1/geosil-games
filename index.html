@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>거실체전</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="거실체전"><meta name="theme-color" content="#ffbe2e">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<style>
+html,body{height:100%;margin:0}
+body{background:#ffbe2e;color:#1c2340;font:500 17px/1.5 "Apple SD Gothic Neo",sans-serif}
+#lock{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;box-sizing:border-box;text-align:center}
+#lock img{width:112px;border-radius:24px}#lock h1{margin:0;font-size:34px}#lock p{margin:0;max-width:22em}
+#lock form{display:flex;flex-direction:column;gap:10px;width:min(320px,100%)}
+#lock input{font:700 20px monospace;text-align:center;padding:13px;border:0;border-radius:12px;background:#fffaf0;color:#1c2340}
+#lock button{font:700 19px "Apple SD Gothic Neo",sans-serif;padding:13px;border:0;border-radius:12px;background:#e5322d;color:#fff}
+#lock :focus-visible{outline:4px solid #1f5fe0}#err{min-height:1.5em;font-weight:700}
+</style></head><body>
+<div id="lock"><img src="icon.png" alt=""><h1>거실체전</h1><p id="err" role="status">여는 중…</p>
+<form id="f" hidden><input id="code" aria-label="열쇠 코드" placeholder="열쇠 코드" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false"><button>이 폰 등록하기</button></form></div>
+<script>
+(async () => {
+  if (/KAKAOTALK/i.test(navigator.userAgent)) location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+  const $ = i => document.getElementById(i), clean = s => (s || '').toLowerCase().replace(/[^a-z0-9]/g, ''), mem = { get() { try { return localStorage.getItem('geosil-key') } catch { return null } }, set(v) { try { localStorage.setItem('geosil-key', v) } catch { } }, del() { try { localStorage.removeItem('geosil-key') } catch { } } };
+  const say = m => { $('err').textContent = m }, ask = m => { say(m); $('f').hidden = false };
+  let data; const load = async () => data ||= new Uint8Array(await (async () => { const r = await fetch('./game.enc', { cache: 'no-cache' }); if (!r.ok) throw Error('net'); return r.arrayBuffer() })());
+  async function open(code) {
+    const d = await load(), base = await crypto.subtle.importKey('raw', new TextEncoder().encode(code), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: d.slice(0, 16), iterations: 600000 }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    let p; try { p = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(16, 28) }, key, d.slice(28)))) } catch { return false }
+    mem.set(code); const at = new URL('./', location.href), root = at.origin + at.pathname; document.querySelectorAll('head style').forEach(s => s.remove());
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = p.font; document.head.append(l); document.body.innerHTML = p.html;
+    $('forget').onclick = () => { mem.del(); location.replace(root) };
+    for (const u of ['peerjs.min.js', 'qrcode.js']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = root + u; s.onload = ok; s.onerror = no; document.head.append(s) });
+    for (const [t, m] of [[p.net, ''], [p.game, 'module']]) { const s = document.createElement('script'); if (m) s.type = m; s.src = URL.createObjectURL(new Blob([t.replaceAll('__ROOT__', root)], { type: 'text/javascript' })); const w = new Promise(r => { s.onload = r; s.onerror = r }); document.head.append(s); await w }
+    return true;
+  }
+  const tryIt = async (c, bad) => { say('여는 중…'); $('f').hidden = true; try { if (!await open(c)) { if (mem.get() === c) mem.del(); ask(bad) } } catch (e) { ask('인터넷 연결을 확인하고 다시 눌러 주세요') } };
+  $('f').onsubmit = e => { e.preventDefault(); const c = clean($('code').value); if (c) tryIt(c, '코드가 맞지 않아요') };
+  const inLink = clean(new URLSearchParams(location.hash.slice(1)).get('k')), saved = mem.get();
+  if (inLink) { $('code').value = inLink; tryIt(inLink, '열쇠가 바뀌었어요. 새 코드를 넣어 주세요') } else if (saved) tryIt(saved, '열쇠가 바뀌었어요. 새 코드를 넣어 주세요'); else ask('열쇠 코드를 한 번만 넣으면 이 폰이 등록돼요');
+})();
+</script></body></html>

@@ -1,0 +1,1 @@
+Third-party: three.js (MIT), MediaPipe Tasks Vision and Pose Landmarker model (Apache-2.0, Google), PeerJS (MIT), qrcode-generator (MIT)
