@@ -30,7 +30,8 @@ body{background:#ffbe2e;color:#1c2340;font:500 17px/1.5 "Apple SD Gothic Neo",sa
     let p; try { p = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: d.slice(16, 28) }, key, d.slice(28)))) } catch { return false }
     mem.set(code); const at = new URL('./', location.href), root = at.origin + at.pathname; document.querySelectorAll('head style').forEach(s => s.remove());
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = p.font; document.head.append(l); document.body.innerHTML = p.html;
-    $('forget').onclick = () => { mem.del(); location.replace(root) };
+    $('forget').onclick = () => { mem.del(); try { localStorage.removeItem('geosil-role') } catch { } history.replaceState(null, '', root); location.reload() };
+    window.__room = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('geosil-room-' + code)))].slice(0, 10).map(b => b.toString(16).padStart(2, '0')).join('');
     for (const u of ['peerjs.min.js', 'qrcode.js']) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = root + u; s.onload = ok; s.onerror = no; document.head.append(s) });
     for (const [t, m] of [[p.net, ''], [p.game, 'module']]) { const s = document.createElement('script'); if (m) s.type = m; s.src = URL.createObjectURL(new Blob([t.replaceAll('__ROOT__', root)], { type: 'text/javascript' })); const w = new Promise(r => { s.onload = r; s.onerror = r }); document.head.append(s); await w }
     return true;
